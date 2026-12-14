@@ -5,7 +5,12 @@ function encode(answers) {
   const body = new URLSearchParams({pageHistory:'0', fvv:'1'});
   for (const [i, {id, options}] of fields.entries()) {
     const key = 'entry.' + id;
-    const values = answers[i];
+    let values = answers[i];
+    if (i === 0) {
+      if (!Array.isArray(values) || values.length !== 2 ||
+          values.some(part => typeof part !== 'string' || !part.trim())) return;
+      values = [values.map(part => part.trim()).join(' ')];
+    }
     if (!Array.isArray(values) || !values.length || values.length > ([3,4].includes(i) ? options.length + (i===4 ? 1 : 0) : 1)) return;
     for (const raw of values) {
       if (typeof raw !== 'string') return;

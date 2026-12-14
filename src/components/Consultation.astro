@@ -5,7 +5,8 @@ import {fields,url} from '../consultation.json';
   <form id="consultation" method="post" action="/api/consultation">
     <h3>Ваші контакти</h3>
     <p>Усі поля обов’язкові.</p>
-    <label>Ім’я та прізвище<input name="0" autocomplete="name" required maxlength="250" pattern=".*[^ ].*" /></label>
+    <label>Прізвище<input name="surname" autocomplete="family-name" required maxlength="124" /></label>
+    <label>Ім’я<input name="given" autocomplete="given-name" required maxlength="125" /></label>
     <label>Телефон<input type="tel" name="1" autocomplete="tel" placeholder="+380 67 123 45 67" required maxlength="30" /></label>
     <label>Електронна пошта<input name="2" type="email" autocomplete="email" required maxlength="250" pattern=".+@.+[.].+" /></label>
     {[3,4].map(i => <fieldset>
@@ -37,6 +38,9 @@ import {fields,url} from '../consultation.json';
   const phone = form.querySelector<HTMLInputElement>('[type=tel]')!;
   function validate() {
     other.hidden = other.disabled = !custom.checked;
+    for (const field of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[name=surname],[name=given],textarea,[name=other]')) {
+      field.setCustomValidity(field.value && !field.value.trim() ? 'Заповніть поле, будь ласка.' : '');
+    }
     for (const group of form.querySelectorAll('fieldset')) {
       group.querySelector('input')!.setCustomValidity(group.querySelector(':checked')?'':'Виберіть хоча б один варіант.');
     }
@@ -50,6 +54,7 @@ import {fields,url} from '../consultation.json';
     if (button.disabled) return;
     const data = new FormData(form);
     const answers = Array.from({length:8},(_,i)=>data.getAll(String(i)).map(v=>i===4 && v==='other'?'other:'+other.value:v));
+    answers[0] = data.getAll('surname').concat(data.getAll('given'));
     error.textContent='';
     button.disabled=true;
     button.textContent='Надсилаємо…';

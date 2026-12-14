@@ -1,0 +1,106 @@
+---
+import {fields,url} from '../consultation.json';
+---
+<div class="card-form">
+  <form id="consultation" method="post" action="/api/consultation">
+    <h3>Ваші контакти</h3>
+    <p>Усі поля обов’язкові.</p>
+    <label>Ім’я та прізвище<input name="0" autocomplete="name" required maxlength="250" pattern=".*[^ ].*" /></label>
+    <label>Телефон<input type="tel" name="1" autocomplete="tel" placeholder="+380 67 123 45 67" required maxlength="30" /></label>
+    <label>Електронна пошта<input name="2" type="email" autocomplete="email" required maxlength="250" pattern=".+@.+[.].+" /></label>
+    {[3,4].map(i => <fieldset>
+      <legend>{i===3?'Кому потрібна допомога?':'До кого хочете записатися?'}</legend>
+      <p>Можна вибрати кілька варіантів.</p>
+      <div class="choices">
+        {fields[i].options.map((option,j) => <label><input type="checkbox" name={String(i)} value={option}/>{i===4 && !j?'Потрібна порада':option}</label>)}
+        {i===4 && <label><input type="checkbox" name="4" value="other"/>Інший фахівець</label>}
+      </div>
+      {i===4 && <input hidden disabled name="other" aria-label="Який фахівець?" placeholder="Вкажіть фахівця" maxlength="240" required/>}
+    </fieldset>)}
+    <label>З чим вам потрібна допомога?<textarea name="5" rows="3" maxlength="4000" required placeholder="Коротко опишіть свій запит"></textarea></label>
+    {[6,7].map(i => <div class="permission">
+      <label><input type="checkbox" required name={String(i)} value="Так"/>{i===6?'Даю згоду на обробку персональних даних':'Дозволяю Фонду використовувати моє зображення в рекламі майбутніх заходів'}</label>
+      <details><summary>Повний текст згоди</summary><p>{fields[i].label}</p></details>
+    </div>)}
+    <button type="submit" class="btn">Надіслати заявку <span aria-hidden="true">→</span></button>
+    <div role="alert"></div>
+  </form>
+  <div hidden tabindex="-1" id="sent"><h3>Дякуємо за заявку!</h3><p>Ми зв’яжемося з вами, щоб узгодити час консультації.</p></div>
+  <noscript><style is:inline>#consultation{display:none!important}#booking .book-box{opacity:1}</style><a href={url}>Відкрити форму запису</a></noscript>
+</div>
+<script>
+  const form = document.querySelector<HTMLFormElement>('#consultation')!;
+  const button = form.querySelector('button')!;
+  const error = form.querySelector('[role=alert]')!;
+  const other = form.querySelector<HTMLInputElement>('[name=other]')!;
+  const custom = form.querySelector<HTMLInputElement>('[value=other]')!;
+  const phone = form.querySelector<HTMLInputElement>('[type=tel]')!;
+  function validate() {
+    other.hidden = other.disabled = !custom.checked;
+    for (const group of form.querySelectorAll('fieldset')) {
+      group.querySelector('input')!.setCustomValidity(group.querySelector(':checked')?'':'Виберіть хоча б один варіант.');
+    }
+    phone.setCustomValidity(/^\+?[\d ()-]+$/.test(phone.value.trim()) && /^\d{7,15}$/.test(phone.value.replace(/\D/g,'')) ? '' : 'Перевірте номер телефону.');
+  }
+  form.addEventListener('input',validate);
+  window.addEventListener('pageshow',validate);
+  validate();
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const data = new FormData(form);
+    const answers = Array.from({length:8},(_,i)=>data.getAll(String(i)).map(v=>i===4 && v==='other'?'other:'+other.value:v));
+    error.textContent='';
+    button.disabled=true;
+    button.textContent='Надсилаємо…';
+    try {
+      const response = await fetch('/api/consultation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers})});
+      if (response.status===400) {
+        error.textContent='Перевірте заповнені поля. Запит і назва фахівця не можуть складатися лише з пробілів.';
+        return;
+      }
+      if (response.status!==204) throw Error();
+      form.reset();
+      form.hidden=true;
+      const sent = document.getElementById('sent')!;
+      sent.hidden=false;
+      sent.focus();
+      sent.scrollIntoView({block:'center'});
+    } catch {
+      error.textContent='Не вдалося підтвердити запис. Зателефонуйте нам за номером +38 (067) 111 18 00, щоб уточнити, чи отримали ми заявку.';
+    } finally {
+      button.disabled=false;
+      button.textContent='Надіслати заявку →';
+    }
+  });
+</script>
+<style>
+  :global(#booking .book-box){background:linear-gradient(135deg,#595795,#a34358)}
+  .card-form{background:white;padding:clamp(18px,3vw,34px);border-radius:24px;box-shadow:var(--shadow);min-width:0}
+  form:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:17px}
+  h3,legend{font-weight:800;line-height:1.3}
+  h3{font-size:1.45rem}
+  p{font-size:.86rem;color:#56566a;margin:5px 0 10px}
+  h3+p{margin:-10px 0 0}
+  #sent p{margin-top:12px}
+  label{display:block;font-size:.93rem;font-weight:700}
+  input:not([type=checkbox]),textarea{width:100%;margin-top:6px;padding:12px 14px;font:inherit;font-size:1rem;font-weight:500;border:1px solid #9999af;border-radius:12px;background:#fbfbfe;resize:vertical}
+  fieldset{min-width:0;border:0;border-top:1px solid #e6e5ee;padding-top:16px}
+  legend{float:left;width:100%;margin-bottom:5px}
+  .choices{display:flex;gap:8px;flex-wrap:wrap}
+  .choices label,.permission label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:.86rem;font-weight:600}
+  .choices label{align-items:center;padding:9px 12px;border:1px solid #aaa9bd;border-radius:22px}
+  .choices label:has(:checked){background:#eeedff;border-color:#625f9c;color:#464281}
+  input[type=checkbox]{accent-color:#575394;width:18px;height:18px;flex:none;margin-top:2px}
+  :focus-visible{outline:3px solid #565196;outline-offset:3px}
+  details{padding-left:26px;font-size:.83rem}
+  summary{cursor:pointer;color:#524d8c;text-decoration:underline}
+  details p{white-space:pre-line}
+  button.btn{white-space:normal;padding-inline:12px;background:#565193;color:white;justify-content:center}
+  button:hover{background:#443e7d}
+  button:disabled{opacity:.7;cursor:wait}
+  [role=alert]{color:#a2262b}
+  [role=alert]:empty{display:none}
+  @media(max-width:560px){:global(#booking .book-box){padding:22px 10px 10px}:global(#booking .intro){padding:0 12px}}
+  @media(min-width:1000px){:global(#booking .intro){align-self:start;position:sticky;top:110px}}
+</style>

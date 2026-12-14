@@ -1,4 +1,5 @@
 ---
+import Consultation from '../components/Consultation.astro';
 import Base from '../layouts/Base.astro';
 ---
 <Base title="Як отримати допомогу — Сімейний центр «Твоя опора»" description="Як звернутися по безкоштовну допомогу: кроки, хто може отримати допомогу, потрібні документи та форма запису на консультацію.">
@@ -77,12 +78,7 @@ import Base from '../layouts/Base.astro';
             <p>Залиште заявку — і ми зв'яжемося з вами, щоб уточнити запит і запропонувати зручний час. Усі послуги безкоштовні.</p>
             <a class="phone" href="tel:+380671111800">📞 +38 (067) 111 18 00</a>
           </div>
-          <div>
-            <div class="gform">
-              <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSeJ-r7bS8VfcJg-4pDUaqQ6qcxzWjYsIazZRsSeY7JLqc4hAQ/viewform?embedded=true" title="Форма запису на консультацію" loading="lazy">Завантаження форми…</iframe>
-            </div>
-            <p style="color:#fff;text-align:center;margin-top:12px;font-size:.82rem;opacity:.9">Форма не вантажиться? <a href="https://forms.gle/Rr2jsgfnLfHPdQih6" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Відкрити в новому вікні</a></p>
-          </div>
+          <Consultation />
         </div>
       </div>
     </div>
